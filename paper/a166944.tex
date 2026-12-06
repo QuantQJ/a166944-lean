@@ -1,0 +1,158 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amssymb}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\begin{document}
+\title[Jumps of A166944 and twin primes]{The jumps of Shevelev's sequence A166944:\\ a dichotomy in Lean 4 and 137 twin-prime records}
+\author{James C. Kerr}
+\date{December 6, 2026}
+\subjclass[2020]{Primary 11B37; Secondary 11A41, 11Y55, 68V20}
+\keywords{Rowland sequence, greatest common divisor recurrence, twin primes, OEIS A166944, formal verification, Lean}
+\begin{abstract}
+Let $a(1)=2$ and $a(n)=a(n-1)+\gcd(n,a(n-1))$ for even $n$, $a(n)=a(n-1)+\gcd(n-2,a(n-1))$ for odd $n$
+(OEIS A166944). Shevelev conjectured in 2009 that every record of the differences $d(n)=a(n)-a(n-1)$ above $5$
+is the greater of a pair of twin primes. We prove in Lean~4 that every difference greater than $1$ is of one
+of two kinds: a \emph{full} jump, of size $u+2$ at index $u+4$ for a parameter $u$ read off from the previous
+jump, or a jump of size at most $(u+2)/3$; and that a jump preceded by more than $2\sqrt{u+2}$ consecutive
+differences equal to $1$ is full, with $u$ and $u+2$ both prime. We also compute the first $137$ records, the
+largest of $42$ digits, against $35$ in the OEIS. Every record from $7$ on is the greater of a twin pair, with
+proved primality, occurs at index $R+2$, and has $a(R+2)=3R$. The conjecture remains open.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+Rowland \cite{Rowland} showed that for $a(1)=7$, $a(n)=a(n-1)+\gcd(n,a(n-1))$, every difference
+$a(n)-a(n-1)$ is $1$ or a prime. Shevelev \cite{Sh1} introduced the variant
+\[
+a(1)=2,\qquad a(n)=a(n-1)+\begin{cases}\gcd(n,a(n-1)),&n\text{ even},\\ \gcd(n-2,a(n-1)),&n\text{ odd},\end{cases}
+\]
+which is A166944 in the OEIS \cite{OEIS}, and conjectured that every record value of
+$d(n)=a(n)-a(n-1)$ above $5$ is the greater of a pair of twin primes \cite[Conjecture~1]{Sh1}. The records
+are A166945. The sequence begins $2,4,5,6,9,12,13,14,21,\dots$ and $d$ takes the values
+$2,1,1,3,3,1,1,7,1,1,1,1,1,13,1,5,\dots$ from $n=2$ on; differences that are not prime occur (for example
+$d=9$), but none of them is a record in the range computed.
+
+In \cite{Sh2} Shevelev studied the indices $m$ with $a(m)=2m$ and the ``main increments'' that follow them,
+and proved that the twin-prime property of the main increments follows from an observation left unproved
+there: between two consecutive main increments, the other increments all occur before a final stretch of
+length about the square root of the index. The results below are a local form of that mechanism. The
+hypothesis is on a single stretch, there is no induction over earlier records, and the statements and proofs
+are checked in Lean~4 with Mathlib \cite{mathlib}.
+
+\section{States and jumps}
+Call an index $n$ a \emph{jump} if $d(n)>1$. Call $n_0\ge1$ a \emph{state with parameter $u$} if
+\[
+a(n_0)=n_0+1+u,\qquad u\text{ odd},\qquad u\ge5,\qquad n_0<u+4 .
+\]
+The index $6$ is a state with $u=5$, since $a(6)=12$.
+
+\begin{lemma}[\texttt{d\_eq}, \texttt{le\_room}]\label{lem:d}
+Let $n_0$ be a state with parameter $u$ and let $n_1$ be the next jump after $n_0$. For $n_0<m\le n_1$,
+\[
+d(m)=\gcd(m,u)\ \ (m\text{ even}),\qquad d(m)=\gcd(m-2,u+2)\ \ (m\text{ odd}).
+\]
+The jump $n_1$ exists and $n_1\le u+4$.
+\end{lemma}
+\begin{proof}
+For $n_0<m\le n_1$ the differences between $n_0$ and $m-1$ are $1$, so $a(m-1)=m+u$. Then
+$\gcd(m,m+u)=\gcd(m,u)$ and $\gcd(m-2,m+u)=\gcd(m-2,u+2)$. If no jump occurred up to $u+3$, the odd index
+$m=u+4$ would have $d(m)=\gcd(u+2,u+2)=u+2>1$.
+\end{proof}
+
+\begin{theorem}[\texttt{dichotomy}, \texttt{full\_value}, \texttt{next\_state}]\label{thm:dich}
+Let $n_0$ be a state with parameter $u$ and $n_1$ the next jump. Then exactly one of the following holds.
+\begin{enumerate}
+\item $n_1=u+4$ and $d(n_1)=u+2$. In this case $a(n_1)=3\,d(n_1)$.
+\item $3\,d(n_1)\le u+2$.
+\end{enumerate}
+In both cases $n_1$ is a state with parameter $u+d(n_1)-1$.
+\end{theorem}
+\begin{proof}
+Put $g=d(n_1)$. If $n_1$ is even, $g$ divides $u$ and $n_1$; as $u$ is odd, $g$ is odd and $2g\mid n_1$, so
+$2g\le n_1\le u+3$. Write $u=gk$ with $k$ odd. If $k=1$ then $2u\le u+3$, contradicting $u\ge5$; so $k\ge3$ and
+$3g\le u$. If $n_1$ is odd, $g$ divides $u+2$ and $n_1-2$. If $n_1=u+4$ then $g=u+2$, and
+$a(n_1)=a(n_1-1)+g=(n_1+u)+(u+2)=3(u+2)$. Otherwise $n_1-2<u+2$, so $g<u+2$, and $u+2=gk$ with $k$ odd,
+$k\ge3$. Finally $a(n_1)=n_1+u+g=n_1+1+(u+g-1)$, the number $u+g-1$ is odd and at least $u+2$, and
+$n_1\le u+4<(u+g-1)+4$.
+\end{proof}
+
+By induction every jump from $6$ on is a state, and Theorem~\ref{thm:dich} applies to each consecutive pair of
+jumps. Call a jump \emph{full} in case (1). After a full jump of size $R$ the parameter is $2R-3$.
+
+\begin{corollary}[\texttt{full\_of\_record}]\label{cor:rec}
+In the setting of Theorem~\ref{thm:dich}, if $d(n_1)>d(m)$ for some $m$ with $u+2\le3\,d(m)$, then $n_1$ is a
+full jump.
+\end{corollary}
+
+\begin{theorem}[\texttt{twin\_of\_gap}]\label{thm:twin}
+Let $n_0$ be a state with parameter $u$ and $n_1$ the next jump. If $(n_1-n_0)^2>4(u+2)$, then $u$ and $u+2$
+are both prime, $n_1=u+4$ and $d(n_1)=u+2$.
+\end{theorem}
+\begin{proof}
+Let $p$ be a prime with $p^2\le u+2$. Then $2p<n_1-n_0$, so the $2p$ consecutive integers
+$n_0+1,\dots,n_0+2p$ are all less than $n_1$ and have difference $1$. Among them is an even multiple $m$ of $p$
+and an odd $m'$ with $m'\equiv2\pmod p$. If $p\mid u$, Lemma~\ref{lem:d} gives $p\mid d(m)$; if $p\mid u+2$ and
+$p$ is odd, it gives $p\mid d(m')$. Both are impossible. Hence neither $u$ nor $u+2$ has a prime factor at
+most its square root, and both are prime. Now $d(n_1)>1$ divides $u$ or $u+2$, so it is $u$ or $u+2$; the
+value $u$ is excluded by Theorem~\ref{thm:dich}, since $3u>u+2$.
+\end{proof}
+
+So a full jump that follows a long enough stretch of ones is the greater of a pair of twin primes. The
+conjecture would follow if every record were preceded by such a stretch. Theorem~\ref{thm:twin} does not give
+this: a jump can be full without the stretch being long, and then $u$ and $u+2$ need only be free of the
+small primes that the stretch tested. Showing that the long stretch always occurs amounts to showing that a
+twin pair $(u,u+2)$ is met before the parameter has grown by the factor of three allowed by
+Theorem~\ref{thm:dich}, which is a statement on the distribution of twin primes.
+
+\section{Records}
+By Lemma~\ref{lem:d} the next jump after a state is determined by the prime factors of $u$ and $u+2$: it is the
+least $m>n_0$ that is an even multiple of a prime factor of $u$, or is odd with $m-2$ a multiple of a prime
+factor of $u+2$. This allows the stretches of ones to be skipped, at the cost of factoring $u$ and $u+2$.
+
+\begin{theorem}[computation]\label{thm:rec}
+The sequence $d$ has at least $137$ records. The first $35$ are the terms of A166945 in the OEIS. For each of
+the records $R_3=7,\dots,R_{137}$:
+$R_k$ and $R_k-2$ are prime, the record occurs at $n=R_k+2$, and $a(R_k+2)=3R_k$. The last one is
+\[
+R_{137}=476713095666782771786287772077957456552303 .
+\]
+\end{theorem}
+
+The computation was carried out twice, with a PARI/GP program and with a Python program using SymPy, written
+independently; the two tables agree on all $137$ lines. Primality of $R_k$ and $R_k-2$ is proved by PARI's
+\texttt{isprime}. The Python program also compares the skipping rule with the literal recurrence on an
+initial range. In all $137$ cases the record is a full jump, and $66069$ jumps occur up to $R_{137}$. For
+$11\le k<137$ the ratio $R_{k+1}/R_k$ lies between $2$ and $2.024$; after a full jump of size $R$ the
+parameter is $2R-3$, and the next record is $2R-1$ plus the contribution of the smaller jumps in between.
+Some values: $R_{36}=188028732889$, $R_{40}=3008480681581$, $R_{60}=3154622642269744903$,
+$R_{100}=3468544278197679557664244074421$.
+
+\section{The formalization}
+The file \texttt{A166944.lean} of \cite{repo} defines $a$ and $d$ and proves Lemma~\ref{lem:d},
+Theorems~\ref{thm:dich} and~\ref{thm:twin} and Corollary~\ref{cor:rec} under the names shown, together with
+\texttt{state\_six} and \texttt{exists\_nextJump}. It builds with Lean 4.35.0 and Mathlib v4.35.0, and every
+theorem depends on the axioms \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound} only.
+Theorem~\ref{thm:rec} is a computation and is not formalized; the table, both programs and a checksum are in
+the same repository.
+
+\subsection*{Acknowledgement}
+The Lean development and this note were prepared with the assistance of AI systems; every formal statement is
+checked by the Lean kernel.
+
+\begin{thebibliography}{9}
+\bibitem{repo} J.~C.~Kerr, \emph{a166944-lean}, version 1.0.0, Zenodo, 2026, doi:10.5281/zenodo.24899966;
+\texttt{github.com/QuantQJ/a166944-lean}.
+\bibitem{mathlib} The mathlib Community, The Lean mathematical library, in \emph{Proc. CPP 2020}, ACM, 2020, 367--381.
+\bibitem{OEIS} OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences}, sequences A166944 and
+A166945, \texttt{oeis.org}.
+\bibitem{Rowland} E.~S.~Rowland, A natural prime-generating recurrence, \emph{J. Integer Seq.} \textbf{11} (2008),
+Article 08.2.8.
+\bibitem{Sh1} V.~Shevelev, An infinite set of generators of primes based on the Rowland idea and conjectures
+concerning twin primes, preprint, 2009, arXiv:0910.4676.
+\bibitem{Sh2} V.~Shevelev, Three theorems on twin primes, preprint, 2009--2010, arXiv:0911.5478.
+\end{thebibliography}
+\end{document}
