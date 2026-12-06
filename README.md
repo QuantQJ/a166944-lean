@@ -65,4 +65,5 @@ record, which is a statement about how twin primes are distributed.
 ## Licence and citation
 
 Apache-2.0. James C. R. S. Kerr, *a166944-lean: the structure of the jumps of OEIS A166944 in
-Lean 4, and 137 twin-prime records*, 2026.
+Lean 4, and 137 twin-prime records*, v1.0.0, Zenodo, 2026.
+https://doi.org/10.5281/zenodo.24899966
