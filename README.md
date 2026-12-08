@@ -67,6 +67,11 @@ record, which is a statement about how twin primes are distributed.
 *The jumps of Shevelev's sequence A166944: a dichotomy in Lean 4 and 137 twin-prime records*,
 [`paper/a166944.pdf`](paper/a166944.pdf), https://doi.org/10.5281/zenodo.24900660
 
+## Feedback
+
+- If you know an earlier statement, proof or formalization of a result here, please [open an issue](https://github.com/QuantQJ/a166944-lean/issues/new) with the reference.
+- Reports of an error, a gap in a proof, or a statement that does not say what this README claims are welcome the same way.
+
 ## Licence and citation
 
 Apache-2.0. James C. R. S. Kerr, *a166944-lean: the structure of the jumps of OEIS A166944 in
