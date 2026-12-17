@@ -10,4 +10,4 @@ require mathlib from git
 @[default_target]
 lean_lib A166944 where
   srcDir := "."
-  roots := #[`A166944]
+  roots := #[`A166944, `FormalConjecturesVariant]
