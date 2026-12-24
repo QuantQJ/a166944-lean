@@ -54,6 +54,36 @@ no induction, and `dichotomy` separates the main increments from the others by a
 The theorems here do not prove the conjecture: that needs the long stretch to occur before every
 record, which is a statement about how twin primes are distributed.
 
+## A proposed charge target (`ChargeTarget.lean`)
+
+A route to the twin prime conjecture through this sequence was proposed to the author
+(2026-12-24, source unknown): charge each jump j with
+C(j) = max(0, 9w − 4(d(j) − 1) + R(j) − R(s)) when d(j) is a prime at least 5 — where s is
+the previous jump, w = j − s, and R is a phase correction depending on j mod 6 and
+(a(j) − j) mod 3 — and let T(m) sum the charges of the jumps up to m whose value d already
+occurred at an earlier jump. The proposed target asks for a fixed k with k·T(m) + m ≤ k·m at
+infinitely many jumps m.
+
+`ChargeTarget.lean` records what of this is provable and what is not (axioms `propext`,
+`Classical.choice`, `Quot.sound` only; no `sorry`):
+
+| Item | Status |
+|---|---|
+| `H_jump` | proved: H(n₁) = H(n₀) + (d(n₁) − 1) across a jump, for H(n) = a(n) − n |
+| `d_eq_H` | proved: `d_eq` restated through H |
+| `wait_le_of_prime_dvd`, `wait_le` | proved: a prime p dividing d(n₁) forces n₁ − n₀ ≤ 2p |
+| `prior_eq`, `wait_eq` | proved: the computable `prior` and `wait` match the state description |
+| `R`, `C`, `T` | definitions, verbatim and computable |
+| `Target` | **open** — a definition, not a theorem |
+
+Two warnings stand in the docstring of `Target`. The target itself is unproved: a proof must
+control how often d is a repeated prime at least 5 — the factorization statistics of
+a(s) − s ∓ 1 along the orbit, which is the open content of the conjecture — although
+numerically T(m)/m ≈ 0.0025 up to 10⁷, so the inequality holds empirically with a wide margin.
+And the proposal's claim that the target implies the twin prime conjecture is also unproved:
+each charge is nondecreasing in the wait, so an orbit with no long waits — one on which
+`twin_of_gap` never fires — makes T smaller and the target easier, not harder.
+
 ## Build
 
     lake exe cache get && lake build      # Lean
